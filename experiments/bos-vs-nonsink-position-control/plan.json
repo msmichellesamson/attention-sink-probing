@@ -1,0 +1,28 @@
+{
+  "slug": "bos-vs-nonsink-position-control",
+  "title": "Control probe: BOS vs matched non-sink positions",
+  "question": "Is the above-chance layer-0 probe accuracy on BOS actually a sink-role signal, or just positional-embedding artifact that any fixed position would exhibit?",
+  "hypothesis": "If the layer-0 signal is purely positional, a probe trained to distinguish position 1 (never a sink) from a random mid-sequence position should achieve similar accuracy to the BOS-vs-nonsink probe at layer 0, but the gap should widen in later layers as the genuine sink role emerges. If the BOS signal is already role-specific at layer 0, BOS-vs-nonsink accuracy will exceed the position-1-vs-random control even in early layers.",
+  "method": "Using Pythia-160m (fits CPU budget) and the existing WikiText sample (reduced to 100 sequences, 128 tokens), extract residual stream at three positions per sequence: BOS (pos 0), pos 1, and a random mid-sequence position. Run existing identify_sinks.py to label which sequences have BOS-as-sink. Train three logistic-regression probes per layer: (a) BOS-sink vs BOS-nonsink (replicates main finding at small scale), (b) pos-0 vs pos-1 activations (pure positional control, no sink label), (c) pos-1 vs random-mid (another positional control, neither is ever a sink). Compare per-layer accuracy curves to isolate role-signal from position-signal.",
+  "dataset": "WikiText-103-raw-v1 (reuse existing cached sample; subsample to 100 sequences x 128 tokens for CPU budget)",
+  "metrics": [
+    "per-layer probe accuracy (3 probes)",
+    "accuracy gap: BOS-sink-probe minus positional-control-probe"
+  ],
+  "requirements": [
+    "torch",
+    "transformers",
+    "transformer-lens",
+    "scikit-learn",
+    "numpy",
+    "matplotlib",
+    "datasets"
+  ],
+  "expected_artifacts": [
+    "experiments/bos-vs-nonsink-position-control/results.json",
+    "experiments/bos-vs-nonsink-position-control/accuracy_curves.png",
+    "experiments/bos-vs-nonsink-position-control/findings.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "The README explicitly flags that the layer-0 above-chance probe accuracy is the main interpretive risk in the whole project \u2014 Michelle wrote 'I need to run the same probe on a non-BOS position that never becomes a sink.' This is literally that experiment, scoped down to Pythia-160m so it fits on CPU. It directly tests whether the headline finding is a genuine sink-role signal or a positional-embedding artifact, which is the kind of honest self-check the Fellows program looks for."
+}
