@@ -1,0 +1,27 @@
+{
+  "slug": "positional-embedding-only-baseline",
+  "title": "Is layer-0 BOS probe accuracy just positional embedding?",
+  "question": "Does the above-chance layer-0 probe accuracy on BOS persist when we strip everything except positional embedding information?",
+  "hypothesis": "The layer-0 signal is largely explained by positional embedding: a probe trained on *just* the positional embedding at position 0 vs other positions will reach similar accuracy to the full layer-0 residual probe. If the full probe substantially outperforms the pos-emb-only baseline, that would suggest a genuine content-sensitive sink precursor at layer 0.",
+  "method": "Load Pythia-160m (CPU-friendly) via HuggingFace. For 200 WikiText sequences: (a) extract the layer-0 residual stream at BOS and at a fixed non-BOS position (e.g. pos 50); (b) extract the token-embedding-only component (W_E[token_id]) at the same positions; (c) extract positional-embedding-only component (W_E ignored, just pos info \u2014 approximated by zeroing token embed and running embed-only path, or directly using pos indicator). Train logistic regression probes to classify BOS vs non-BOS on each representation. Compare accuracies to isolate how much of the layer-0 signal is purely positional vs content-dependent.",
+  "dataset": "WikiText-103-raw-v1 via HuggingFace datasets, 200 sequences (reuse existing sampler if cached, else sample fresh with max_length=128 to stay within runtime).",
+  "metrics": [
+    "probe accuracy (5-fold CV)",
+    "accuracy delta between full residual and pos-only baseline"
+  ],
+  "requirements": [
+    "torch",
+    "transformers",
+    "datasets",
+    "scikit-learn",
+    "numpy",
+    "matplotlib"
+  ],
+  "expected_artifacts": [
+    "experiments/positional-embedding-only-baseline/results.json",
+    "experiments/positional-embedding-only-baseline/plot.png",
+    "experiments/positional-embedding-only-baseline/findings.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "The README explicitly flags the layer-0 result as untrusted and names positional embedding as the suspected confound. The previous experiment controlled by using a non-sink position; this one controls by stripping content from BOS itself, which is the complementary ablation and directly addresses whether there's any content-sensitive sink precursor at embedding time."
+}
